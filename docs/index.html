@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#102c31">
+<title>湖畔の朝 · Stillwater</title>
+<link rel="icon" href="data:,">
+<link rel="license" href="godot-license.txt">
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="湖畔の朝。WASDで歩き、ドラッグで見回します。Hで操作方法を表示。"></canvas>
+<div id="loading" role="status">
+  <div class="loadtext">
+    <div class="eyebrow">STILLWATER</div>
+    <h1>湖畔の朝</h1>
+    <div id="loadlabel">湖を読み込んでいます</div>
+    <div class="track"><div id="bar"></div></div>
+  </div>
+  <a class="license" href="godot-license.txt" target="_blank" rel="noreferrer">Godot Engine · License</a>
+</div>
+<div id="overlay" hidden>
+  <div id="hint">
+    <div class="desktop"><span><kbd>W A S D</kbd> 歩く</span><span>マウスでドラッグして見回す</span><span><kbd>H</kbd> 操作案内</span></div>
+    <div class="mobile">左側をスライドして歩く ・ 右側で見回す</div>
+  </div>
+  <div id="tools">
+    <button aria-label="操作案内" id="how" aria-expanded="false" title="操作案内 (H)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-.9.8-1.7.9-1.7 2.6M12 16.5h.01"/></svg></button>
+    <button aria-label="全画面を切り替え" id="full" title="全画面を切り替え"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg></button>
+  </div>
+  <section id="help" hidden>
+    <div class="eyebrow">STILLWATER</div>
+    <h2>湖畔の朝</h2>
+    <div class="desktop">
+      <p>W A S D で歩く　·　Shift で早歩き</p>
+      <p>ドラッグで見回す。クリックでマウスを固定し、Esc で解除。</p>
+      <p>方向キーで前進・後退・左右の旋回</p>
+      <p>Q で画質切替　·　M で消音　·　H で案内を閉じる</p>
+    </div>
+    <div class="mobile"><p>画面の左側をスライドして歩き、右側をスワイプして見回します。</p></div>
+    <nav aria-label="場所を移動"><button data-hop="0">1　水辺</button><button data-hop="1">2　林の中</button><button data-hop="2">3　対岸</button></nav>
+    <button id="close">散策に戻る</button>
+  </section>
+  <div role="status" id="notice"></div>
+</div>
+<script src="index.js"></script><script src="config.js"></script><script src="walk.js"></script>
+</body>
+</html>

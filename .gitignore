@@ -1,0 +1,5 @@
+src/.godot/
+*.log
+build/
+__pycache__/
+.DS_Store
