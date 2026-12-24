@@ -1,5 +1,14 @@
 extends Node3D
 
+var bench := preload("res://bench.gd").new()
+var seated := false
+var seat_time := 1.0
+var seat_from: Vector3
+var seat_to: Vector3
+var seat_yaw: float
+var seat_pitch: float
+var stand_at: Vector2
+var seat_prompt := -1
 var cam=Camera3D.new()
 var mirror=Camera3D.new()
 var lake_view=SubViewport.new()
@@ -32,7 +41,7 @@ var dragged=0.0
 var walked=0.0
 var quality=1
 var shooting=false
-var home_points=[Vector4(1.2,15.68,.031,-.046),Vector4(-17.9,2.4,-.56,-.11),Vector4(1.4,-15.4,3.47,-.075)]
+var home_points=[Vector4(1.14,16.40,.067,-.141),Vector4(-17.9,2.4,-.56,-.11),Vector4(1.4,-15.4,3.47,-.075)]
 
 func vector_data(n:int)->PackedByteArray:
     return stream.get_data(n)[1]
@@ -41,6 +50,7 @@ func surface(k:int):
     var m=ShaderMaterial.new()
     m.shader=preload("res://world.gdshader") if k<=3 else preload("res://foliage.gdshader")
     m.set_shader_parameter("kind",k)
+    m.set_shader_parameter("bench_sun",preload("res://bench_sun.png"))
     m.set_shader_parameter("shore",preload("res://shore.png"))
     if k<=3:
         m.set_shader_parameter("grain",preload("res://grain.png"))
@@ -170,6 +180,14 @@ func _ready():
         c.near=.044
         c.far=1120.
     forest()
+    add_child(bench)
+    bench.setup(altitude)
+    var wood := ShaderMaterial.new()
+    wood.shader=preload("res://bench.gdshader")
+    wood.set_shader_parameter("sunprint",preload("res://sunprint.png"))
+    wood.set_shader_parameter("bench_sun",preload("res://bench_sun.png"))
+    wood.set_shader_parameter("grain",preload("res://grain.png"))
+    bench.material_override=wood
     lake()
     drifting_seeds()
     get_viewport().size_changed.connect(resize)
@@ -200,9 +218,10 @@ func go(i):
     wz=pos.y
     yaw=pos.z
     pitch=pos.w
-    velocity=Vector2.ZERO
-    step_dist=0.0
-    phase=0.0
+    seated=false
+    seat_time=1.0
+    stop_motion()
+    update_seat_prompt()
     cam.position=Vector3(wx,altitude(wx,wz)+1.52,wz)
     sync_cam()
 
@@ -222,12 +241,65 @@ func fit(p:Vector2,from:Vector2):
         var offset=p-center
         if offset.length_squared()<r*r:
             p=center+offset.normalized()*r
+    p=bench.keep_clear(p)
     if altitude(p.x,p.y)<-.16:
         var grad=Vector2(altitude(p.x+.16,p.y)-altitude(p.x-.16,p.y),altitude(p.x,p.y+.16)-altitude(p.x,p.y-.16)).normalized()
         var shift=p-from
         p=from+shift-grad*minf(0,shift.dot(grad))
         if altitude(p.x,p.y)<-.165:p=from
     return p
+
+# The last safe standing position is also the exit point. Never route a walk
+# through the seat or generate footsteps while the view is settling.
+func toggle_seat():
+    if seat_time<1.0 or (not seated and not bench.can_sit(Vector2(wx,wz))):
+        return
+    enter()
+    seat_from=cam.position
+    seat_time=0.0
+    seated=not seated
+    if seated:
+        stand_at=Vector2(wx,wz)
+        seat_to=bench.to_global(Vector3(0,bench.EYES,0.055))
+        seat_yaw=yaw
+        seat_pitch=pitch
+    else:
+        seat_to=Vector3(stand_at.x,altitude(stand_at.x,stand_at.y)+1.52,stand_at.y)
+    stop_motion()
+    mirror_fresh=false
+    update_seat_prompt()
+
+func stop_motion():
+    velocity=Vector2.ZERO
+    stick=Vector2.ZERO
+    thumb=-1
+    phase=0.0
+    step_dist=0.0
+
+func update_seat_prompt():
+    var state := 0
+    if seat_time>=1.0:
+        if seated:
+            state=2
+        elif bench.can_sit(Vector2(wx,wz)):
+            state=1
+    if isweb and state!=seat_prompt:
+        seat_prompt=state
+        app.lakeBench(state)
+
+func seat_view(dt: float):
+    if seat_time<1.0:
+        seat_time=minf(1.0,seat_time+dt/(0.83 if seated else 0.66))
+        var horizontal := smoothstep(0.,0.84,seat_time) if seated else smoothstep(0.14,1.,seat_time)
+        var vertical := smoothstep(.32,1.,seat_time) if seated else smoothstep(.0,.68,seat_time)
+        var eye := seat_from.lerp(seat_to,horizontal)
+        eye.y=lerpf(seat_from.y,seat_to.y,vertical)
+        cam.position=eye
+        wx=eye.x
+        wz=eye.z
+        if seated:
+            yaw=lerp_angle(seat_yaw,bench.ANGLE,horizontal)
+            pitch=lerpf(seat_pitch,-0.063,horizontal)
 
 func enter():
     if not focus:
@@ -236,6 +308,7 @@ func enter():
         if isweb:app.lakeFocus=true
 
 func look(offset:Vector2):
+    if seat_time<1.0:return
     yaw-=offset.x*.0033
     pitch=clampf(pitch-offset.y*.0033,-1.49,1.49)
 
@@ -246,7 +319,10 @@ func _input(e):
             enter()
             dragged=0
         elif pointer==0 and dragged<5 and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
-            Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+            if not seated and bench.can_sit(Vector2(wx,wz)) and bench.hit(cam,e.position):
+                toggle_seat()
+            else:
+                Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
         pointer=0 if e.pressed else -1
     elif e is InputEventMouseMotion:
         if pointer==0 or Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
@@ -258,6 +334,7 @@ func _input(e):
         if e.keycode==KEY_H and isweb:app.toggleLakeHelp()
         if e.keycode in [KEY_1,KEY_2,KEY_3]:go(e.keycode-KEY_1)
         if e.keycode==KEY_R:go(0)
+        if e.keycode==KEY_E:toggle_seat()
         if e.keycode==KEY_M:
             muted=not muted
             AudioServer.set_bus_mute(0,muted)
@@ -269,7 +346,7 @@ func _input(e):
     elif e is InputEventScreenTouch:
         if e.pressed:
             enter()
-            if e.position.x<get_viewport().get_visible_rect().size.x*.43 and thumb<0:
+            if not seated and seat_time>=1.0 and e.position.x<get_viewport().get_visible_rect().size.x*.43 and thumb<0:
                 thumb=e.index
                 origin=e.position
         elif e.index==thumb:
@@ -304,32 +381,20 @@ func _process(delta):
             go(int(app.lakeHop))
             app.lakeHop=null
     var dt=minf(delta,.075)
-    yaw+=(key(KEY_LEFT)-key(KEY_RIGHT))*1.5*dt
-    pitch=clampf(pitch+(key(KEY_PAGEUP)-key(KEY_PAGEDOWN))*dt,-1.49,1.49)
-    var dir=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)+key(KEY_DOWN)-key(KEY_UP))+stick
-    dir=dir.limit_length().rotated(-yaw)
-    var speed=4.1 if Input.is_key_pressed(KEY_SHIFT) else 2.28
-    velocity=velocity.lerp(dir*speed,1-exp(-12*dt))
-    var start=Vector2(wx,wz)
-    var end=fit(start+velocity*dt,start) if velocity.length()>.005 else start
-    var distance=start.distance_to(end)
-    walked+=distance
-    wx=end.x
-    wz=end.y
-    var stride=1.0 if speed<3 else 1.24
-    var elevation=altitude(wx,wz)
+    var previous: Transform3D = cam.transform
+    if seat_time>=1.0:
+        yaw+=(key(KEY_LEFT)-key(KEY_RIGHT))*1.5*dt
+        pitch=clampf(pitch+(key(KEY_PAGEUP)-key(KEY_PAGEDOWN))*dt,-1.49,1.49)
     animate_weather(delta)
+    if seated or seat_time<1.0:
+        seat_view(dt)
+    else:
+        walk(dt)
+    update_seat_prompt()
+    var end := Vector2(wx,wz)
     if focus:
         soundscape.wind_at(breeze.at(end),breeze.at(end,31.0),dt)
         soundscape.update_listener(end,dt)
-    step_dist+=distance
-    if step_dist>=stride:
-        step_dist-=stride
-        if focus:footfall(end,elevation)
-    phase+=distance*PI/stride
-    var h=elevation+1.52-sin(phase*2.)*.022*minf(1,velocity.length()*.6)
-    var previous: Transform3D = cam.transform
-    cam.position=Vector3(wx,lerpf(cam.position.y,h,1-exp(-14.*dt)),wz)
     sync_cam()
     clock+=1
     # The surface itself keeps animating even between reflection updates.
@@ -349,6 +414,27 @@ func _process(delta):
         lake_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
         if lake_behind or pitch>0.96:
             mirror_fresh=false
+
+func walk(dt: float):
+    var dir=Vector2(key(KEY_D)-key(KEY_A),key(KEY_S)-key(KEY_W)+key(KEY_DOWN)-key(KEY_UP))+stick
+    dir=dir.limit_length().rotated(-yaw)
+    var speed=4.1 if Input.is_key_pressed(KEY_SHIFT) else 2.28
+    velocity=velocity.lerp(dir*speed,1-exp(-12*dt))
+    var start=Vector2(wx,wz)
+    var end=fit(start+velocity*dt,start) if velocity.length()>.005 else start
+    var distance=start.distance_to(end)
+    walked+=distance
+    wx=end.x
+    wz=end.y
+    var stride=1.0 if speed<3 else 1.24
+    var elevation=altitude(wx,wz)
+    step_dist+=distance
+    if step_dist>=stride:
+        step_dist-=stride
+        if focus:footfall(end,elevation)
+    phase+=distance*PI/stride
+    var h=elevation+1.52-sin(phase*2.)*.022*minf(1,velocity.length()*.6)
+    cam.position=Vector3(wx,lerpf(cam.position.y,h,1-exp(-14.*dt)),wz)
 
 func capture():
     var args=OS.get_cmdline_user_args()
@@ -376,5 +462,5 @@ func capture():
             for i in 3:await RenderingServer.frame_post_draw
             var im=get_viewport().get_texture().get_image()
             var name=directory.path_join("view"+str(index)+"_"+views[f]+".jpg")
-            print("Saved: ",name," ",im.get_size()," ",im.save_jpg(name,.909 if cubemap else .924))
+            print("Saved: ",name," ",im.get_size()," ",im.save_jpg(name,.909 if cubemap else .89))
     get_tree().quit()

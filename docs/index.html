@@ -7,10 +7,10 @@
 <title>湖畔の朝 · Stillwater</title>
 <link rel="icon" href="data:,">
 <link rel="license" href="godot-license.txt">
-<link rel="stylesheet" href="main.css">
+<link rel="stylesheet" href="main.css?v=bench">
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="湖畔の朝。WASDで歩き、ドラッグで見回します。Hで操作方法を表示。"></canvas>
+<canvas id="canvas" tabindex="0" aria-label="湖畔の朝。WASDで歩き、ドラッグで見回します。ベンチの近くでEで座る、立つ。Hで操作方法を表示。"></canvas>
 <div id="loading" role="status">
   <div class="loadtext">
     <div class="eyebrow">STILLWATER</div>
@@ -34,16 +34,18 @@
     <h2>湖畔の朝</h2>
     <div class="desktop">
       <p>W A S D で歩く　·　Shift で早歩き</p>
+      <p>水辺のベンチをクリックして座る。E で座る・立つ。</p>
       <p>ドラッグで見回す。クリックでマウスを固定し、Esc で解除。</p>
       <p>方向キーで前進・後退・左右の旋回</p>
       <p>Q で画質切替　·　M で消音　·　H で案内を閉じる</p>
     </div>
-    <div class="mobile"><p>画面の左側をスライドして歩き、右側をスワイプして見回します。</p></div>
+    <div class="mobile"><p>画面の左側をスライドして歩き、右側をスワイプして見回します。</p><p>水辺のベンチに近づくと、座るボタンが現れます。座ったまま見回せます。</p></div>
     <nav aria-label="場所を移動"><button data-hop="0">1　水辺</button><button data-hop="1">2　林の中</button><button data-hop="2">3　対岸</button></nav>
     <button id="close">散策に戻る</button>
   </section>
+  <button type="button" id="seat" aria-keyshortcuts="E" hidden><kbd aria-hidden="true">E</kbd><span id="seatLabel">ベンチに座る</span></button>
   <div role="status" id="notice"></div>
 </div>
-<script src="index.js"></script><script src="config.js"></script><script src="walk.js"></script>
+<script src="index.js"></script><script src="config.js?v=bench"></script><script src="walk.js?v=bench"></script>
 </body>
 </html>

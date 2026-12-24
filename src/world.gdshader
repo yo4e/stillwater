@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 #include "breeze.gdshaderinc"
+#include "bench_shadow.gdshaderinc"
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform sampler2D detail : filter_linear_mipmap,repeat_enable;
 uniform sampler2D shore : filter_linear_mipmap,repeat_disable;
@@ -127,6 +128,7 @@ void fragment(){
                 spec=wet*(.083*pow(1.-clamp(dot(n,-w),0.,1.),3.)+.42*pow(min(1.,glint),42.));
                 shadow=.18+.82*shadow;
             }
+            shadow*=bench_light(wp,.0,1.12);
             float lam=max(0.,dot(n,sun));
             col*=vec3(.425,.492,.599)*(.83+.18*n.y)+vec3(1.18,1.02,.81)*shadow*(.21+1.08*lam);
             col+=vec3(1.,.94,.82)*spec*shadow;

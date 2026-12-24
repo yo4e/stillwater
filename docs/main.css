@@ -4,7 +4,7 @@ body{font:16px/1.55 system-ui,sans-serif;background:#092233;color:#fff;user-sele
 [hidden]{display:none!important}
 #canvas{display:block;touch-action:none;outline:0;position:fixed;inset:0;border:0;cursor:grab}
 #canvas:active{cursor:grabbing}
-#loading{position:fixed;inset:0;background:linear-gradient(0deg,#021e30ee,transparent 64%),linear-gradient(90deg,#031e2c38,transparent),url('lake.jpg') center/cover;transition:opacity .4s ease}
+#loading{position:fixed;inset:0;background:linear-gradient(0deg,#021e30ee,transparent 64%),linear-gradient(90deg,#031e2c38,transparent),url('lake.jpg?v=bench') center/cover;transition:opacity .4s ease}
 .loadtext{position:absolute;left:7vw;bottom:10vh;text-shadow:0 1px 6px #00243365}
 .eyebrow{letter-spacing:.37em;font-size:.88rem;font-weight:510}
 h1,h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:400}
@@ -26,6 +26,13 @@ svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.75;fill:none;strok
 #hint{bottom:max(30px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:95vw;width:max-content;border-radius:32px;font-size:.93rem;padding:12px 22px;transition:opacity .5s}
 #hint .desktop{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;row-gap:10px}
 kbd{font:500 .91rem system-ui;border:1px solid #ffffff73;border-radius:6px;padding:3px 6px;background:#ffffff0d;margin-right:4px}
+#seat{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));border-radius:30px;padding:0 18px;min-height:49px;background:#0c252ed9;backdrop-filter:blur(12px);font-size:.93rem;transition:opacity .3s}
+#seat kbd{margin-right:9px}
+#seat.resting:not(:hover,:focus-visible){opacity:.55}
+#seat:hover,#seat:focus-visible{background:#244b4e}
+#help:not([hidden]) ~ #seat{display:none}
+@media(max-width:960px){#hint{bottom:calc(max(30px,env(safe-area-inset-bottom)) + 61px)}}
+@media(pointer:coarse){#seat kbd{display:none}}
 #help{top:50%;transform:translate(-50%,-50%);border-radius:22px;padding:clamp(20px,3vw,35px);display:block;max-width:94vw;width:455px;max-height:91vh;overflow:auto;pointer-events:auto}
 #help p{margin:9px 0;font-size:.94rem;line-height:1.78}
 #help nav{display:flex;gap:6px;margin:1.4em 0 .5em}

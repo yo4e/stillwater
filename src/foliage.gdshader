@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 #include "breeze.gdshaderinc"
+#include "bench_shadow.gdshaderinc"
 uniform sampler2D cutout : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D shore : filter_linear_mipmap, repeat_disable;
 uniform int kind;
@@ -45,6 +46,10 @@ void vertex(){
         base*=.74+randcol*.49;
         edge=.38;
     }else{
+        // Keep the grass beneath the seat short and shade it with the slats.
+        vec2 gap=abs(MODEL_MATRIX[3].xz-vec2(-.43,14.1));
+        if(gap.x<1.01 && gap.y<.47) VERTEX.y*=.32;
+        shade*=bench_light(wp,0.,1.1);
         base=mix(vec3(.262,.397,.419),vec3(1.11,1.105,.84),shade);
         base*=mix(vec3(.829,1.,.853),vec3(1.,.92,.673),randcol);
         base*=.34+.83*tip;

@@ -6,15 +6,23 @@
 
 最初の岸辺で一度クリックして、正面の林を眺めてください。木々が揺れ、鏡のような湖に細かい波が立ち、やがて手前の草が傾いて、近くの葉の擦れる音がします。風がやんだあとも、しばらく水が揺れています。
 
+## 湖に向けてベンチを一脚
+
+3D版の最初の岸辺で、左手のベンチをクリックするか、画面の「ベンチに座る」か `E` を押してください。座面中央の高さは44.5cm。立っているときは足元から1.52mの視点が、腰を下ろすとベンチの中央の地面から1.17mになります。座っている間も、見回すと鳥の声の方向が変わり、風が水面を渡ります。`E` か「立ち上がる」で、座る前の場所へ戻ります。
+
+[座面の板5枚、背板3枚、肘掛け、鉄の脚と留め具](src/bench.gd)を起動時に一つのメッシュにまとめます。斜面に合わせて脚の長さを変え、座面は中心が少しくぼむように組みました。[木目](src/bench.gdshader)には地面にも使っている模様を流用し、板ごとに節や木口の年輪を描き分けています。板の隙間を通る朝日は、[ベンチの形から計算した影](tools/bake_bench.gd)を使って地面や草に落とします。
+
+下の[映像・音響改修直後の版](https://github.com/yo4e/stillwater/tree/f6e14afa5ff84328cb497349b7d7b2b3f7b83d57)から、ベンチを加えるとゲーム本体は22,188バイト増えて8,964,960バイトになりました。起動画面を同じ解像度で撮り直し、JPEGの圧縮率を調整した結果、3D版の合計は19,396,105バイト（27,410バイト減）、`docs/` 全体は25,718,958バイト（19,149バイト減）です。最初の岸辺での描画呼び出しは下記の条件で51回から52回になりました。
+
 ## 同じ場所から見比べる
 
-左右とも Godot で撮影した景色です。画像を開くと細部を確認できます。左は同日、足音と水音を更新した直後の版です。
+左右とも Godot で撮影した景色です。画像を開くと細部を確認できます。左は同日、足音と水音を更新した直後の版、右はベンチを置く前の映像・音響改修版です。
 
 | 地点 | 改修前 | 改修後 |
 | --- | --- | --- |
-| 1　水辺 | ![以前の水辺](https://raw.githubusercontent.com/yo4e/stillwater/35143e107ee4d68965e4c3c68eefb690c4c9d662/docs/lake.jpg) | ![山裾の霞と、右手の林に差す朝日](docs/lake.jpg) |
-| 2　林の中 | ![以前の林道](https://raw.githubusercontent.com/yo4e/stillwater/35143e107ee4d68965e4c3c68eefb690c4c9d662/docs/view1_front.jpg) | ![砂利と木漏れ日、白樺の樹皮](docs/view1_front.jpg) |
-| 3　対岸 | ![以前の対岸](https://raw.githubusercontent.com/yo4e/stillwater/35143e107ee4d68965e4c3c68eefb690c4c9d662/docs/view2_front.jpg) | ![水中の岩と対岸の反射](docs/view2_front.jpg) |
+| 1　水辺 | ![以前の水辺](https://raw.githubusercontent.com/yo4e/stillwater/35143e107ee4d68965e4c3c68eefb690c4c9d662/docs/lake.jpg) | ![山裾の霞と、右手の林に差す朝日](https://raw.githubusercontent.com/yo4e/stillwater/f6e14afa5ff84328cb497349b7d7b2b3f7b83d57/docs/lake.jpg) |
+| 2　林の中 | ![以前の林道](https://raw.githubusercontent.com/yo4e/stillwater/35143e107ee4d68965e4c3c68eefb690c4c9d662/docs/view1_front.jpg) | ![砂利と木漏れ日、白樺の樹皮](https://raw.githubusercontent.com/yo4e/stillwater/f6e14afa5ff84328cb497349b7d7b2b3f7b83d57/docs/view1_front.jpg) |
+| 3　対岸 | ![以前の対岸](https://raw.githubusercontent.com/yo4e/stillwater/35143e107ee4d68965e4c3c68eefb690c4c9d662/docs/view2_front.jpg) | ![水中の岩と対岸の反射](https://raw.githubusercontent.com/yo4e/stillwater/f6e14afa5ff84328cb497349b7d7b2b3f7b83d57/docs/view2_front.jpg) |
 
 ## 変えたところ
 
@@ -40,7 +48,7 @@
 
 同じく OpenAI Sound で生成した小鳥の声を3つの短い鳴き声に切り分け、林の4か所から間を空けて鳴らします。続けて同じ場所や同じ声を選ばず、強い風の間は次の声を待たせています。向きを変えると、鳥のいる方向も耳で追えます。
 
-## 配信用ファイルの比較
+## 配信用ファイルの比較（ベンチ追加前の映像・音響改修）
 
 歩ける範囲、地形、樹木の配置、当たり判定、操作は従来のままです。起動時の写真と、3Dを起動できなかったときの360度ビュー18枚も撮り直しました。
 
@@ -73,7 +81,7 @@ godot --headless --path src --script "$PWD/tools/check_walk.gd"
 node tools/check_payload.mjs
 ```
 
-歩行テストでは初期位置から60分の1秒刻みで前進し、土の音3歩、浅瀬の音4歩と波紋の位置・時刻を確認しました。環境音の開始、鳥の声、岸からの距離による音量変化、風と波の減衰、消音、画質切替、3地点の移動も検査します。容量チェックではWeb版のパックと設定値、エンジン展開時のサイズ、画像の有無とJPEGの先頭・末尾を照合します。
+歩行テストでは初期位置から60分の1秒刻みで前進し、土の音3歩、浅瀬の音4歩と波紋の位置・時刻を確認しました。環境音の開始、鳥の声、岸からの距離による音量変化、風と波の減衰、消音、画質切替、3地点の移動も検査します。ベンチはクリック判定、衝突、目線の高さ、着席中の見回しと歩行停止、立ち上がる位置、途中のリセットを検査します。容量チェックではWeb版のパックと設定値、エンジン展開時のサイズ、画像の有無とJPEGの先頭・末尾を照合します。
 
 <details>
 <summary>模様、木漏れ日、パノラマを再生成する場合</summary>
@@ -86,6 +94,7 @@ g++ -O3 -std=c++17 tools/detail.cpp -o build/detail
 build/detail | convert ppm:- -strip PNG24:src/detail.png
 g++ -O3 -std=c++17 tools/sunprint.cpp -lz -o build/sunprint
 build/sunprint | convert pgm:- -strip -depth 8 -define png:color-type=0 src/sunprint.png
+godot --headless --path src --script "$PWD/tools/bake_bench.gd"
 godot --headless --path src --import
 ```
 

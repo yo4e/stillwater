@@ -6,6 +6,20 @@
   let stopped=false, nTimer,timer,toolsTimer,failTimer;
   window.lakeReady=window.lakeFocus=false;
   window.lakeHop=null;
+  const seat=$('seat');
+  window.lakeBench=state=>{
+    seat.hidden=!state;
+    seat.classList.toggle('resting',state===2);
+    $('seatLabel').textContent=state===2?'立ち上がる':'ベンチに座る';
+  };
+  seat.onclick=()=>{
+    if(seat.hidden||!$('help').hidden)return;
+    canvas.focus({preventScroll:true});
+    // Use Godot's own input path so the very first tap also unlocks Web Audio.
+    for(const type of ['keydown','keyup']){
+      canvas.dispatchEvent(new KeyboardEvent(type,{key:'e',code:'KeyE',cancelable:true}));
+    }
+  };
   window.lakeNotice=msg=>{
     clearTimeout(nTimer);
     $('notice').textContent=msg;
@@ -65,8 +79,13 @@
     if(missing.length)return tour();
     if(!('DecompressionStream' in window))return tour('このブラウザでは3D散策の代わりに、景色を360度で表示しています。');
     const source=new URL('index.wasm',document.baseURI);
+    const pack=new URL(config.mainPack,document.baseURI);
     window.fetch=async function(input,init){
       const url=new URL(input instanceof Request?input.url:input,document.baseURI);
+      if(url.href===pack.href){
+        url.searchParams.set('v',config.fileSizes[config.mainPack]);
+        return bootFetch.call(window,url,init);
+      }
       if(url.href!==source.href)return bootFetch.call(window,input,init);
       const data=await bootFetch.call(window,new URL('engine.bin',document.baseURI),init);
       if(!data.ok||!data.body)throw Error('Engine loading failed');
