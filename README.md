@@ -8,6 +8,10 @@
 
 Follow the footpath around a small alpine lake in this first-person Godot 4.8 scene. A lap takes about a minute. Stop at the water’s edge to see the pebbles below the surface and the trees reflected above them.
 
+[**風が渡るまで　映像と音の改修記録・新旧比較**](LAKESIDE.md)
+
+最初の岸辺で立ち止まると、風が対岸から水面を渡り、手前の草と葉を揺らします。波紋、木漏れ日、鳥の声を加えて、ゲーム本体は10.23MBから8.94MBになりました。
+
 ## Controls
 
 | Input | 操作 | Action |
@@ -28,8 +32,9 @@ The live walk uses WebGL 2 and WebAssembly. If it cannot start, **360°ビュー
 
 - [GDScript](src/main.gd) loads the terrain and vegetation, moves the camera along the ground, and mirrors it beneath the lake to render the reflections.
 - The [water shader](src/ripple.gdshader) combines that reflection with depth, ripples and sunlight. The [foliage shader](src/foliage.gdshader) moves the branches and grass in the wind.
-- [Lakeside audio](src/lakeside_audio.gd) follows your distance from the waterline. It chooses between eight dry footfalls and six shallow-water splashes. Two independent stereo loops carry the breeze and birds (48 s) and small waves (33 s).
-- The new footfalls, lapping water and breeze were generated with OpenAI Sound and edited for the scene. The mix retains bird calls and fine leaf rustle from the original recording. All playable assets are included in [src](src/). [make_sound.py](tools/make_sound.py) is the generator for the original prototype only.
+- [Lakeside audio](src/lakeside_audio.gd) follows your distance from the waterline. It chooses between eight dry footfalls and six shallow-water splashes. The distant breeze (48 s), lapping water (33 s) and nearby canopy (11 s) loop independently. Three additional bird calls come from positions in the woods.
+- [A moving gust](src/breeze.gd) drives the canopy, drifting seeds, shadows and sound. Each wet footfall starts a wake at the same point and time as the splash. [Visual comparison, size measurements and tests](LAKESIDE.md).
+- The new footfalls, lapping water, breeze, rustling leaves and spatial bird calls were generated with OpenAI Sound and edited for the scene. The mix retains bird calls and fine leaf rustle from the original recording. All playable assets are included in [src](src/). [make_sound.py](tools/make_sound.py) is the generator for the original prototype only.
 - [Python and C++ tools](tools/) generate the terrain, trees, vegetation textures and sky.
 
 ## Run and rebuild

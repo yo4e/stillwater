@@ -6,9 +6,10 @@ void sky(){
     float y=clamp(d.y,0.,.999999);
     float dx=sin(TIME*.006)*.005;
     vec2 tc=vec2(.5+atan(d.x,-d.z)*.159154943+dx,acos(y)*.63661977);
-    vec3 s=texture(heavens,vec2(tc.x,min(.998,tc.y))).rgb;
+    // Avoid the longitude seam picking a blurry mip at the south meridian.
+    vec3 s=textureLod(heavens,vec2(tc.x,clamp(tc.y,.002,.998)),.12).rgb;
     float r=length(sun-d);
-    vec3 tint=vec3(1.,.75,.44);
-    s+=tint*(.15*exp(-6.*r)+.19*exp(-29.*r)+1.1*(1.-smoothstep(.011,.013,r)));
+    vec3 tint=vec3(1.,.78,.49);
+    s+=tint*(.145*exp(-5.6*r)+.20*exp(-25.*r)+1.1*(1.-smoothstep(.009,.012,r)));
     COLOR=s;
 }

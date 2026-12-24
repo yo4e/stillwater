@@ -7,6 +7,10 @@ var ground:PackedFloat32Array
 var collision:PackedFloat32Array
 var stream:StreamPeerBuffer
 var materials=[]
+var breeze=preload("res://breeze.gd").new()
+var water_material: ShaderMaterial
+var next_ring := 0
+var mirror_fresh := false
 var soundscape=preload("res://lakeside_audio.gd").new()
 var step_dist=0.0
 var muted=false
@@ -40,8 +44,10 @@ func surface(k:int):
     m.set_shader_parameter("shore",preload("res://shore.png"))
     if k<=3:
         m.set_shader_parameter("grain",preload("res://grain.png"))
+        m.set_shader_parameter("detail",preload("res://detail.png"))
     else:
         m.set_shader_parameter("cutout",[preload("res://fir.png"),preload("res://leaf.png"),preload("res://grass.png"),preload("res://flower.png")][k-4])
+    m.set_shader_parameter("sunprint",preload("res://sunprint.png"))
     materials.append(m)
 
 func forest():
@@ -104,6 +110,7 @@ func lake():
     mat.set_shader_parameter("grain",preload("res://grain.png"))
     mat.set_shader_parameter("shore",preload("res://shore.png"))
     mat.set_shader_parameter("reflection",lake_view.get_texture())
+    water_material=mat
     plane.material=mat
     var water=MeshInstance3D.new()
     water.layers=2
@@ -111,7 +118,30 @@ func lake():
     add_child(water)
     resize()
 
+func drifting_seeds():
+    var specks := MultiMesh.new()
+    specks.transform_format=MultiMesh.TRANSFORM_3D
+    var quad := QuadMesh.new()
+    var mat := ShaderMaterial.new()
+    mat.shader=preload("res://drift.gdshader")
+    mat.set_shader_parameter("sunprint",preload("res://sunprint.png"))
+    materials.append(mat)
+    quad.material=mat
+    specks.mesh=quad
+    specks.instance_count=204
+    var rng := RandomNumberGenerator.new()
+    rng.seed=7244
+    for i in specks.instance_count:
+        var p := Vector3(rng.randf(),rng.randf(),rng.randf())*14.0
+        specks.set_instance_transform(i,Transform3D(Basis(),p))
+    var batch := MultiMeshInstance3D.new()
+    batch.multimesh=specks
+    batch.custom_aabb=AABB(Vector3(-36,-12,-36),Vector3(72,42,72))
+    batch.layers=4
+    add_child(batch)
+
 func resize():
+    mirror_fresh=false
     var screen=get_viewport().get_visible_rect().size
     var factor=minf(1.0,(900.0 if quality==1 else 535.0)/maxf(1.0,screen.x))
     lake_view.size=Vector2i(maxi(40,int(screen.x*factor)),maxi(40,int(screen.y*factor)))
@@ -141,10 +171,12 @@ func _ready():
         c.far=1120.
     forest()
     lake()
+    drifting_seeds()
     get_viewport().size_changed.connect(resize)
     add_child(soundscape)
     soundscape.setup(ground)
     go(0)
+    animate_weather(0.0)
     if not isweb and OS.get_cmdline_user_args().size():
         shooting=true
         capture.call_deferred()
@@ -163,6 +195,7 @@ func altitude(px:float,pz:float)->float:
 
 func go(i):
     var pos=home_points[i]
+    mirror_fresh=false
     wx=pos.x
     wz=pos.y
     yaw=pos.z
@@ -250,6 +283,20 @@ func _input(e):
 func key(k):
     return float(Input.is_key_pressed(k))
 
+func animate_weather(dt: float):
+    var state := breeze.advance(dt)
+    for mat in materials:
+        mat.set_shader_parameter("weather",state)
+    water_material.set_shader_parameter("weather",state)
+
+func footfall(pos: Vector2, elevation: float):
+    var wet := elevation < 0.0
+    soundscape.step(wet)
+    if wet:
+        # A small ring buffer allows wakes from successive strides to overlap.
+        water_material.set_shader_parameter("foot"+str(next_ring),Vector3(pos.x,pos.y,breeze.elapsed))
+        next_ring = (next_ring+1)%3
+
 func _process(delta):
     if shooting:return
     if isweb:
@@ -271,23 +318,37 @@ func _process(delta):
     wz=end.y
     var stride=1.0 if speed<3 else 1.24
     var elevation=altitude(wx,wz)
+    animate_weather(delta)
     if focus:
+        soundscape.wind_at(breeze.at(end),breeze.at(end,31.0),dt)
         soundscape.update_listener(end,dt)
     step_dist+=distance
     if step_dist>=stride:
         step_dist-=stride
-        if focus:soundscape.step(elevation<0.0)
+        if focus:footfall(end,elevation)
     phase+=distance*PI/stride
     var h=elevation+1.52-sin(phase*2.)*.022*minf(1,velocity.length()*.6)
+    var previous: Transform3D = cam.transform
     cam.position=Vector3(wx,lerpf(cam.position.y,h,1-exp(-14.*dt)),wz)
     sync_cam()
     clock+=1
-    if pitch>0.96:
-        lake_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
-    elif quality==0:
-        lake_view.render_target_update_mode=SubViewport.UPDATE_ONCE if clock%2==0 else SubViewport.UPDATE_DISABLED
+    # The surface itself keeps animating even between reflection updates.
+    var forward: Vector3 = -cam.global_transform.basis.z
+    var lake_behind: bool = -cam.position.dot(forward) < -18.0
+    var redraw: bool = not lake_behind and pitch <= 0.96
+    var still: bool = previous.is_equal_approx(cam.transform)
+    # In a stationary view only the reflected foliage needs a new frame.
+    # Keep specular flicker, wind and wake motion at the full display rate.
+    var interval := 1 + int(still) + int(quality==0)
+    if clock%interval!=0 and mirror_fresh:
+        redraw = false
+    if redraw:
+        mirror_fresh=true
+        lake_view.render_target_update_mode=SubViewport.UPDATE_ONCE
     else:
-        lake_view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+        lake_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+        if lake_behind or pitch>0.96:
+            mirror_fresh=false
 
 func capture():
     var args=OS.get_cmdline_user_args()
@@ -315,5 +376,5 @@ func capture():
             for i in 3:await RenderingServer.frame_post_draw
             var im=get_viewport().get_texture().get_image()
             var name=directory.path_join("view"+str(index)+"_"+views[f]+".jpg")
-            print("Saved: ",name," ",im.get_size()," ",im.save_jpg(name,.927))
+            print("Saved: ",name," ",im.get_size()," ",im.save_jpg(name,.909 if cubemap else .924))
     get_tree().quit()
