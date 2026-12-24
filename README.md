@@ -8,9 +8,17 @@
 
 Follow the footpath around a small alpine lake in this first-person Godot 4.8 scene. A lap takes about a minute. Stop at the water’s edge to see the pebbles below the surface and the trees reflected above them.
 
-[**風が渡るまで　映像と音の改修記録・新旧比較**](LAKESIDE.md)
+## 20MBで、どこまで湖畔にいる気分になれるか
 
-最初の岸辺で立ち止まると、風が対岸から水面を渡り、手前の草と葉を揺らします。波紋、木漏れ日、鳥の声とベンチを加えて、ゲーム本体は10.23MBから8.96MBになりました。
+Stillwater は、できるだけ少ないデータで、どこまで本物らしい景色と音を作れるかを探る実験です。
+
+ベンチに座っていると、対岸の木々が揺れ、湖面にさざ波が立ち、少し遅れて、すぐそばで葉の擦れる音がします。ひと吹きの風が湖を渡ってくる様子を、木や水面の動きと音の時間差で表現しています。
+
+**ブラウザで歩ける3D版は、全体で20MB以内を目指します。** 波紋、木漏れ日、鳥の声とベンチを加えながら、ゲーム本体は10.23MBから8.96MBに縮めました。圧縮したGodotエンジン、起動画面、ページと音声処理のファイルを合わせて、現在は **19.40MB**（19,396,105バイト）です。3D版が動かないときに読み込む360度ビューは別に集計します。
+
+*How real can a lakeshore feel in 20 MB? Stillwater explores how much a small 3D scene can convey through the timing of light, motion and sound. The target includes the engine and everything needed for the walk.*
+
+[**風が渡るまで　映像と音の改修記録・新旧比較**](LAKESIDE.md) · [容量の計測方法](tools/check_payload.mjs)
 
 ## Controls
 
