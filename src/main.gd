@@ -7,10 +7,8 @@ var ground:PackedFloat32Array
 var collision:PackedFloat32Array
 var stream:StreamPeerBuffer
 var materials=[]
-var amb=AudioStreamPlayer.new()
-var steps=[]
+var soundscape=preload("res://lakeside_audio.gd").new()
 var step_dist=0.0
-var step_num=0
 var muted=false
 var isweb=OS.has_feature("web")
 var app
@@ -144,15 +142,8 @@ func _ready():
     forest()
     lake()
     get_viewport().size_changed.connect(resize)
-    amb.stream=preload("res://lake.ogg")
-    amb.volume_db=-6.0
-    add_child(amb)
-    for snd in [preload("res://step1.wav"),preload("res://step2.wav"),preload("res://step3.wav"),preload("res://step4.wav")]:
-        var p=AudioStreamPlayer.new()
-        p.stream=snd
-        p.volume_db=-5
-        add_child(p)
-        steps.append(p)
+    add_child(soundscape)
+    soundscape.setup(ground)
     go(0)
     if not isweb and OS.get_cmdline_user_args().size():
         shooting=true
@@ -177,6 +168,8 @@ func go(i):
     yaw=pos.z
     pitch=pos.w
     velocity=Vector2.ZERO
+    step_dist=0.0
+    phase=0.0
     cam.position=Vector3(wx,altitude(wx,wz)+1.52,wz)
     sync_cam()
 
@@ -206,7 +199,7 @@ func fit(p:Vector2,from:Vector2):
 func enter():
     if not focus:
         focus=true
-        if not amb.playing:amb.play()
+        soundscape.start(Vector2(wx,wz))
         if isweb:app.lakeFocus=true
 
 func look(offset:Vector2):
@@ -277,15 +270,15 @@ func _process(delta):
     wx=end.x
     wz=end.y
     var stride=1.0 if speed<3 else 1.24
+    var elevation=altitude(wx,wz)
+    if focus:
+        soundscape.update_listener(end,dt)
     step_dist+=distance
     if step_dist>=stride:
         step_dist-=stride
-        var player=steps[step_num%4]
-        player.pitch_scale=randf_range(.958,1.04)
-        player.play()
-        step_num+=1
+        if focus:soundscape.step(elevation<0.0)
     phase+=distance*PI/stride
-    var h=altitude(wx,wz)+1.52-sin(phase*2.)*.022*minf(1,velocity.length()*.6)
+    var h=elevation+1.52-sin(phase*2.)*.022*minf(1,velocity.length()*.6)
     cam.position=Vector3(wx,lerpf(cam.position.y,h,1-exp(-14.*dt)),wz)
     sync_cam()
     clock+=1
